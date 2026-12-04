@@ -75,7 +75,7 @@ struct AnalyticsDashboardView: View {
                 )
             }
             .padding()
-            .background(SoftGlowCardBackground(color: .blue, glowStrength: 0.20))
+            .background(AnalyticsCardBackground(color: .blue, glowStrength: 0.20))
         }
     }
     
@@ -105,7 +105,7 @@ struct AnalyticsDashboardView: View {
                         }
                     }
                     .padding()
-                    .background(SoftGlowCardBackground(color: Color(red: 0.13, green: 0.23, blue: 0.52), glowStrength: 0.28))
+                    .background(AnalyticsCardBackground(color: Color(red: 0.13, green: 0.23, blue: 0.52), glowStrength: 0.28))
                 }
             }
         }
@@ -489,7 +489,7 @@ struct AnalyticsDashboardView: View {
                 }
             }
             .padding()
-            .background(SoftGlowCardBackground(color: Color(red: 0.13, green: 0.23, blue: 0.52), glowStrength: 0.28))
+            .background(AnalyticsCardBackground(color: Color(red: 0.13, green: 0.23, blue: 0.52), glowStrength: 0.28))
         }
     }
     
@@ -948,7 +948,7 @@ struct AnalyticsDashboardView: View {
 // MARK: - Soft Glow Card Background
 
 /// Applies a uniform tint over the card surface.
-struct SoftGlowCardBackground: View {
+struct AnalyticsCardBackground: View {
     let color: Color
     var cornerRadius: CGFloat = 16
     var glowStrength: Double = 0.32
@@ -990,7 +990,7 @@ struct StatCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(SoftGlowCardBackground(color: color, cornerRadius: 16))
+        .background(AnalyticsCardBackground(color: color, cornerRadius: 16))
     }
 }
 
@@ -1017,5 +1017,36 @@ struct StatRow: View {
                 .font(.momentumBody.weight(.medium))
                 .foregroundStyle(Momentum.contentPrimary)
         }
+    }
+}
+
+struct SoftGlowCardBackground: View {
+    let color: Color
+    var cornerRadius: CGFloat = 16
+    var glowStrength: Double = 0.32
+    var center: UnitPoint = UnitPoint(x: 0.5, y: 1.18)
+    var endRadius: CGFloat = 260
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return shape
+            .fill(Momentum.surfaceElevated)
+            .overlay {
+                RadialGradient(
+                    gradient: Gradient(colors: [
+                        color.opacity(glowStrength),
+                        color.opacity(glowStrength * 0.4),
+                        color.opacity(0)
+                    ]),
+                    center: center,
+                    startRadius: 0,
+                    endRadius: endRadius
+                )
+                .blur(radius: 22)
+            }
+            .clipShape(shape)
+            .overlay(
+                shape.strokeBorder(Momentum.hairline, lineWidth: Momentum.lineThin)
+            )
     }
 }

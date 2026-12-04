@@ -37,7 +37,7 @@ struct VerseLedgerTrendView: View {
                     sparkline
                     Text("Recent generations").font(.headline)
                     ForEach(recent.reversed()) { entry in
-                        Button { selectedEntry = entry } label: { row(entry) }
+                        Button { selectedEntry = entry } label: { row(entry).contentShape(Rectangle()) }
                             .buttonStyle(.plain)
                             .accessibilityHint("Opens generated text and feedback")
                     }
@@ -122,9 +122,15 @@ private struct GenerationReviewSheet: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if entry.generatedText != nil {
-                        HStack(spacing: 16) {
-                            feedbackButton("up", title: "Thumbs up", icon: "hand.thumbsup")
-                            feedbackButton("down", title: "Thumbs down", icon: "hand.thumbsdown")
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 16) {
+                                feedbackButton("up", title: "Thumbs up", icon: "hand.thumbsup")
+                                feedbackButton("down", title: "Thumbs down", icon: "hand.thumbsdown")
+                            }
+                            VStack(alignment: .leading, spacing: 12) {
+                                feedbackButton("up", title: "Thumbs up", icon: "hand.thumbsup")
+                                feedbackButton("down", title: "Thumbs down", icon: "hand.thumbsdown")
+                            }
                         }
                     }
                     if let saveError { Text(saveError).foregroundStyle(.red) }

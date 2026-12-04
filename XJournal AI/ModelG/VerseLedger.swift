@@ -340,10 +340,12 @@ final class GenerationFeedbackLog {
     }
 
     func latestRating(for entry: VerseLedgerEntry) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
         guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return text.split(separator: "\n").reversed().compactMap {
+        return text.split(separator: "\n").reversed().lazy.compactMap {
             try? decoder.decode(GenerationFeedbackEvent.self, from: Data($0.utf8))
         }.first { $0.generation.id == entry.id }?.rating
     }

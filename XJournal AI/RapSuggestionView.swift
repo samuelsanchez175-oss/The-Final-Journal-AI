@@ -1022,6 +1022,7 @@ struct RapSuggestionView: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                .compositingGroup()
                 .blendMode(.overlay)
             )
             .clipShape(RoundedRectangle(cornerRadius: 16))
