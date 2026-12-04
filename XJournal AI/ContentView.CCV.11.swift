@@ -43,13 +43,7 @@ struct JournalListView: View {
         .listStyle(.plain)
         .contentMargins(.horizontal, 0, for: .scrollContent)
         .scrollContentBackground(.hidden)
-        // Opaque surface so the note list reads as its own section, distinct from
-        // the coral header above it (the coral wash washing through it didn't read well).
-        .background(
-            Rectangle()
-                .fill(Momentum.surfaceElevated)
-                .ignoresSafeArea()
-        )
+        .background(Color.clear)
     }
 }
 

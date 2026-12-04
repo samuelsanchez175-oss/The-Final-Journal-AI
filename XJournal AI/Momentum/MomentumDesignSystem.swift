@@ -267,53 +267,53 @@ struct FontSizeStepperPopover: View {
 
 struct AtmosphereGlow: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(CoralSettings.presetKey) private var presetRaw: String = CoralPreset.classic.rawValue
     @AppStorage(CoralSettings.strengthKey) private var strength: Double = CoralSettings.defaultStrength
-    var calm: Bool = false                                   // blue accentCalm for empathy/reset
+    var calm: Bool = false
     private var glow: Color { calm ? Momentum.accentCalm : (CoralPreset(rawValue: presetRaw) ?? .classic).color }
-    private var base: Color { Momentum.surface }   // dynamic — Light #F8F8F8 / Dark Lagoon #0C1417
-    // strength (0…1) scales the glow; 0.5 reproduces the original 0.42 / 0.22 peak.
-    private var peakOpacity: Double { (scheme == .dark ? 0.44 : 0.84) * strength }
+    private var base: Color { Momentum.surface }
+    private var peakOpacity: Double { (scheme == .dark ? 0.40 : 0.38) * strength }
     private var midOpacity: Double { 0.24 * strength }
-    @State private var breathe = false
-    // Subtle full-bleed wash so the otherwise-white areas pick up a faint coral
-    // too — deliberately much lighter than the top radial glow, a touch stronger
-    // toward the bottom for depth.
-    private var washTop: Double { 0.05 * strength * 2 }
-    private var washBottom: Double { (scheme == .dark ? 0.12 : 0.11) * strength * 2 }
+
     var body: some View {
         base
             .overlay {
                 LinearGradient(
-                    colors: [glow.opacity(washTop), glow.opacity(washBottom)],
+                    colors: [glow.opacity(0.10 * strength), glow.opacity((scheme == .dark ? 0.24 : 0.22) * strength)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .allowsHitTesting(false)
             }
-            .overlay(alignment: .top) {
+            .overlay {
                 RadialGradient(
-                    gradient: Gradient(colors: [
-                        glow.opacity(peakOpacity),
-                        glow.opacity(midOpacity),
-                        base.opacity(0)
-                    ]),
+                    colors: [glow.opacity(peakOpacity), glow.opacity(midOpacity), .clear],
                     center: UnitPoint(x: 0.72, y: 0.05),
                     startRadius: 0,
                     endRadius: 470
                 )
-                .scaleEffect(breathe ? 1.06 : 1.0, anchor: .top)
-                .opacity(breathe ? 0.72 : 1.0)
-                .allowsHitTesting(false)
-                .onAppear {
-                    guard !reduceMotion else { return }   // respect Reduce Motion
-                    withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) {
-                        breathe = true
-                    }
-                }
             }
+            .allowsHitTesting(false)
             .ignoresSafeArea()
+    }
+}
+
+/// Uses the selected accent for header surfaces rather than a neutral gray fill.
+struct MomentumHeaderBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(CoralSettings.presetKey) private var presetRaw: String = CoralPreset.classic.rawValue
+    @AppStorage(CoralSettings.strengthKey) private var strength: Double = CoralSettings.defaultStrength
+    private var tint: Color { (CoralPreset(rawValue: presetRaw) ?? .classic).color }
+
+    var body: some View {
+        Momentum.surface
+            .overlay {
+                LinearGradient(
+                    colors: [tint.opacity((scheme == .dark ? 0.55 : 0.64) * strength), tint.opacity(0.44 * strength)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .allowsHitTesting(false)
     }
 }
 
@@ -371,35 +371,12 @@ struct EditorCoralGlow: View {
 
 /// Full-height coral wash for the note editor header (nav bar → title → pills → divider).
 /// The breathing radial alone fades out around the title; this adds a vertical tint so the
-/// bloom continues through the pill row and stops cleanly at the gray divider below.
+/// tint continues through the metadata pills.
 struct EditorHeaderCoralBackground: View {
     var bpm: Int?
-    @Environment(\.colorScheme) private var scheme
-    @AppStorage(CoralSettings.presetKey) private var presetRaw: String = CoralPreset.classic.rawValue
-    @AppStorage(CoralSettings.strengthKey) private var strength: Double = CoralSettings.defaultStrength
-
-    private var glow: Color { (CoralPreset(rawValue: presetRaw) ?? .classic).color }
-    private var washTop: Double { (scheme == .dark ? 0.16 : 0.24) * strength }
-    private var washMid: Double { (scheme == .dark ? 0.11 : 0.17) * strength }
-    private var washLower: Double { (scheme == .dark ? 0.07 : 0.11) * strength }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Momentum.surfaceElevated
-            LinearGradient(
-                stops: [
-                    .init(color: glow.opacity(washTop), location: 0.0),
-                    .init(color: glow.opacity(washMid), location: 0.38),
-                    .init(color: glow.opacity(washLower), location: 0.88),
-                    // Hairline fade at the very bottom — hard stop at the divider line.
-                    .init(color: glow.opacity(washLower * 0.35), location: 0.97),
-                    .init(color: glow.opacity(0), location: 1.0)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            EditorCoralGlow(bpm: bpm)
-        }
+        MomentumHeaderBackground()
     }
 }
 
