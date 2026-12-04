@@ -266,6 +266,7 @@ struct VerseLedgerEntry: Codable, Identifiable {
     let voice: Double?
     let repetitionPenalty: Double
     let overExplainPenalty: Double
+    var generatedText: String? = nil
 }
 
 /// Appends each generation's ledger to Documents/verse_ledger.jsonl and reads it back —
@@ -274,17 +275,17 @@ final class VerseLedgerLog {
     static let shared = VerseLedgerLog()
     private init() {}
 
-    private var fileURL: URL? {
+    var fileURL: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
             .appendingPathComponent("verse_ledger.jsonl")
     }
 
-    func record(_ ledger: VerseLedger, source: String) {
+    func record(_ ledger: VerseLedger, source: String, generatedText: String? = nil) {
         guard let url = fileURL else { return }
         let e = VerseLedgerEntry(timestamp: Date().timeIntervalSince1970, source: source, net: ledger.net,
             cadence: ledger.cadence, endRhyme: ledger.endRhyme, innerRhyme: ledger.innerRhyme,
             jargon: ledger.jargon, smart: ledger.smart, flow: ledger.flow, voice: ledger.voice,
-            repetitionPenalty: ledger.repetitionPenalty, overExplainPenalty: ledger.overExplainPenalty)
+            repetitionPenalty: ledger.repetitionPenalty, overExplainPenalty: ledger.overExplainPenalty, generatedText: generatedText)
         guard let data = try? JSONEncoder().encode(e),
               var line = String(data: data, encoding: .utf8) else { return }
         line += "\n"
@@ -304,5 +305,46 @@ final class VerseLedgerLog {
         return text.split(separator: "\n").compactMap { line in
             line.data(using: .utf8).flatMap { try? decoder.decode(VerseLedgerEntry.self, from: $0) }
         }
+    }
+}
+
+struct GenerationFeedbackEvent: Codable {
+    let timestamp: Date
+    let generation: VerseLedgerEntry
+    let rating: String
+}
+
+final class GenerationFeedbackLog {
+    static let shared = GenerationFeedbackLog()
+    private let lock = NSLock()
+    var fileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("generation_feedback.jsonl")
+    }
+
+    func record(_ entry: VerseLedgerEntry, rating: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var data = try encoder.encode(GenerationFeedbackEvent(timestamp: Date(), generation: entry, rating: rating))
+        data.append(0x0A)
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            let handle = try FileHandle(forWritingTo: fileURL)
+            defer { try? handle.close() }
+            try handle.seekToEnd()
+            try handle.write(contentsOf: data)
+        } else {
+            try data.write(to: fileURL, options: .atomic)
+        }
+    }
+
+    func latestRating(for entry: VerseLedgerEntry) -> String? {
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return text.split(separator: "\n").reversed().compactMap {
+            try? decoder.decode(GenerationFeedbackEvent.self, from: Data($0.utf8))
+        }.first { $0.generation.id == entry.id }?.rating
     }
 }

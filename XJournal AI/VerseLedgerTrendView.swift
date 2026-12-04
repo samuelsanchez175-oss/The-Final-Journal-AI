@@ -9,6 +9,7 @@
 import SwiftUI
 
 struct VerseLedgerTrendView: View {
+    @State private var selectedEntry: VerseLedgerEntry?
     @State private var entries: [VerseLedgerEntry] = []
 
     private var recent: [VerseLedgerEntry] { Array(entries.suffix(40)) }
@@ -35,10 +36,23 @@ struct VerseLedgerTrendView: View {
                     }
                     sparkline
                     Text("Recent generations").font(.headline)
-                    ForEach(recent.reversed()) { row($0) }
+                    ForEach(recent.reversed()) { entry in
+                        Button { selectedEntry = entry } label: { row(entry) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens generated text and feedback")
+                    }
+                    if let url = VerseLedgerLog.shared.fileURL {
+                        ShareLink("Export generation log", item: url)
+                    }
+                    if FileManager.default.fileExists(atPath: GenerationFeedbackLog.shared.fileURL.path) {
+                        ShareLink("Export feedback log", item: GenerationFeedbackLog.shared.fileURL)
+                    }
                 }
                 .padding()
             }
+        }
+        .sheet(item: $selectedEntry) { entry in
+            GenerationReviewSheet(entry: entry)
         }
         .onAppear { entries = VerseLedgerLog.shared.loadAll() }
     }
@@ -75,11 +89,11 @@ struct VerseLedgerTrendView: View {
     private func row(_ e: VerseLedgerEntry) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(e.source).font(.subheadline.weight(.medium)).lineLimit(1)
+                Text(e.source).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                 Text(String(format: "rhyme %.0f · inner %.0f · jargon %.0f · smart %.0f · −rep %.0f −exp %.0f",
                             e.endRhyme, e.innerRhyme, e.jargon, e.smart,
                             e.repetitionPenalty, e.overExplainPenalty))
-                    .font(.caption2).foregroundStyle(Momentum.contentSecondary).lineLimit(1)
+                    .font(.caption2).foregroundStyle(Momentum.contentSecondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Text(String(format: "%.0f", e.net))
@@ -87,5 +101,61 @@ struct VerseLedgerTrendView: View {
                 .foregroundStyle(color(for: e.net))
         }
         .padding(.vertical, 4)
+    }
+}
+
+private struct GenerationReviewSheet: View {
+    let entry: VerseLedgerEntry
+    @Environment(\.dismiss) private var dismiss
+    @State private var rating: String?
+    @State private var saveError: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(entry.source).font(.headline)
+                    Text("Score: \(Int(entry.net))").font(.title2.bold())
+                    Text(entry.generatedText ?? "Generated text was not saved for this older entry.")
+                        .font(.body)
+                        .lineSpacing(8)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if entry.generatedText != nil {
+                        HStack(spacing: 16) {
+                            feedbackButton("up", title: "Thumbs up", icon: "hand.thumbsup")
+                            feedbackButton("down", title: "Thumbs down", icon: "hand.thumbsdown")
+                        }
+                    }
+                    if let saveError { Text(saveError).foregroundStyle(.red) }
+                    if rating != nil { Text("Feedback saved on this device.").font(.caption) }
+                    if FileManager.default.fileExists(atPath: GenerationFeedbackLog.shared.fileURL.path) {
+                        ShareLink("Export feedback log", item: GenerationFeedbackLog.shared.fileURL)
+                    }
+                }
+                .padding(16)
+            }
+            .navigationTitle("Generation")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+            .onAppear { rating = GenerationFeedbackLog.shared.latestRating(for: entry) }
+        }
+    }
+
+    private func feedbackButton(_ value: String, title: String, icon: String) -> some View {
+        Button {
+            do {
+                try GenerationFeedbackLog.shared.record(entry, rating: value)
+                rating = value
+                saveError = nil
+            } catch {
+                saveError = "Could not save feedback: \(error.localizedDescription)"
+            }
+        } label: {
+            Label(title, systemImage: rating == value ? icon + ".fill" : icon)
+                .padding(12)
+                .background(Momentum.surfaceElevated, in: RoundedRectangle(cornerRadius: 8))
+        }
+        .accessibilityAddTraits(rating == value ? .isSelected : [])
     }
 }

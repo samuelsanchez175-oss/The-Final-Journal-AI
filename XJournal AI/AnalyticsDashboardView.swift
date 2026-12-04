@@ -8,6 +8,7 @@ struct AnalyticsDashboardView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var copiedErrorPrompt = false
     @State private var showAllAchievements: Bool = false
     
     private var stats: AnalyticsManager.WritingStats {
@@ -156,6 +157,17 @@ struct AnalyticsDashboardView: View {
         let stats = ErrorStorageManager.shared.getErrorStats()
         
         return VStack(alignment: .leading, spacing: 16) {
+            Button {
+                UIPasteboard.general.string = ErrorStorageManager.shared.developerPrompt()
+                copiedErrorPrompt = true
+            } label: {
+                Label(copiedErrorPrompt ? "Developer prompt copied" : "Copy all errors as developer prompt", systemImage: "doc.on.doc")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(Momentum.surfaceElevated, in: RoundedRectangle(cornerRadius: 8))
+            }
+            .disabled(ErrorStorageManager.shared.getAllErrors().isEmpty)
+
             // Error Statistics
             VStack(alignment: .leading, spacing: 12) {
                 Text("Error Statistics")
@@ -270,7 +282,7 @@ struct AnalyticsDashboardView: View {
                             }
                             .padding()
                             .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
                                     .fill(Momentum.surfaceElevated)
                             )
                         }
@@ -667,7 +679,7 @@ struct AnalyticsDashboardView: View {
                 }
             }
         }
-        .padding(24)
+        .padding(.vertical, 8)
     }
     
     // MARK: - Token Usage Section
@@ -751,7 +763,7 @@ struct AnalyticsDashboardView: View {
                 }
             }
         }
-        .padding(24)
+        .padding(.vertical, 8)
     }
     
     // MARK: - JSON Validation Section
@@ -815,7 +827,7 @@ struct AnalyticsDashboardView: View {
                 }
             }
         }
-        .padding(24)
+        .padding(.vertical, 8)
     }
     
     // MARK: - Error Correlation Section
@@ -852,7 +864,7 @@ struct AnalyticsDashboardView: View {
                 }
             }
         }
-        .padding(24)
+        .padding(.vertical, 8)
     }
     
     var body: some View {
@@ -935,33 +947,17 @@ struct AnalyticsDashboardView: View {
 
 // MARK: - Soft Glow Card Background
 
-/// A soft, atmospheric color glow (à la the coral AtmosphereGlow) blooming up from
-/// the bottom of an opaque card — replaces the flat top→bottom gradient fill that
-/// read like a hard color band.
+/// Applies a uniform tint over the card surface.
 struct SoftGlowCardBackground: View {
     let color: Color
     var cornerRadius: CGFloat = 16
     var glowStrength: Double = 0.32
-    var center: UnitPoint = UnitPoint(x: 0.5, y: 1.18)
-    var endRadius: CGFloat = 260
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return shape
             .fill(Momentum.surfaceElevated)
-            .overlay {
-                RadialGradient(
-                    gradient: Gradient(colors: [
-                        color.opacity(glowStrength),
-                        color.opacity(glowStrength * 0.4),
-                        color.opacity(0)
-                    ]),
-                    center: center,
-                    startRadius: 0,
-                    endRadius: endRadius
-                )
-                .blur(radius: 22)
-            }
+            .overlay(color.opacity(glowStrength))
             .clipShape(shape)
             .overlay(
                 shape.strokeBorder(Momentum.hairline, lineWidth: Momentum.lineThin)
@@ -983,6 +979,9 @@ struct StatCard: View {
             
             Text(value)
                 .font(.momentumHero(26))
+                .minimumScaleFactor(0.7)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Momentum.contentPrimary)
 
             Text(title)
@@ -991,7 +990,7 @@ struct StatCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(SoftGlowCardBackground(color: color, cornerRadius: Momentum.corner))
+        .background(SoftGlowCardBackground(color: color, cornerRadius: 16))
     }
 }
 
