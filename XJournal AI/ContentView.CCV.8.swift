@@ -108,6 +108,7 @@ struct BPMPopoverView: View {
                         startPoint: .top,
                         endPoint: .bottom
                     )
+                    .compositingGroup()
                     .blendMode(.overlay)
                 )
         )
@@ -168,6 +169,7 @@ struct KeyPopoverView: View {
                         startPoint: .top,
                         endPoint: .bottom
                     )
+                    .compositingGroup()
                     .blendMode(.overlay)
                 )
         )
@@ -283,6 +285,7 @@ struct ScalePopoverView: View {
                     startPoint: .top,
                     endPoint: .bottom
                 )
+                .compositingGroup()
                 .blendMode(.overlay)
             )
     }
@@ -503,6 +506,7 @@ struct URLAttachmentPopoverView: View {
                         startPoint: .top,
                         endPoint: .bottom
                     )
+                    .compositingGroup()
                     .blendMode(.overlay)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 )
@@ -602,6 +606,7 @@ struct FolderPopoverView: View {
                         startPoint: .top,
                         endPoint: .bottom
                     )
+                    .compositingGroup()
                     .blendMode(.overlay)
                 )
         )

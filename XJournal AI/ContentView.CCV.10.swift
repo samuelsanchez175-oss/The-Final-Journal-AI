@@ -215,10 +215,16 @@ struct JournalLibraryView: View {
                     JournalEmptyStateView(onCreate: addItem)
                 } else {
                     VStack(spacing: 0) {
-                        if horizontalSizeClass == .regular && !isSelectionMode {
-                            iPadSidebarHeader
-                        } else {
-                            page1FiltersView
+                        Group {
+                            if horizontalSizeClass == .regular && !isSelectionMode {
+                                iPadSidebarHeader
+                            } else {
+                                page1FiltersView
+                            }
+                        }
+                        .background {
+                            MomentumHeaderBackground()
+                                .ignoresSafeArea(edges: .top)
                         }
                         // Show notes list immediately - it will populate as items load
                         // Use a subtle loading indicator only if truly needed
@@ -247,23 +253,7 @@ struct JournalLibraryView: View {
                     }
                 }
             }
-            .background {
-                AtmosphereGlow()
-                    .overlay(alignment: .top) {
-                        // Uniform full-width coral wash that reaches the very top edge
-                        // and corners — the radial AtmosphereGlow alone falls off there,
-                        // which left the top-left corner pale above the header buttons.
-                        LinearGradient(
-                            colors: [Momentum.accent.opacity(0.32), Momentum.accent.opacity(0.10), .clear],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 360)
-                        .allowsHitTesting(false)
-                    }
-                    .ignoresSafeArea()
-            }
+            .background { AtmosphereGlow() }
             .toolbarBackground(.hidden, for: .navigationBar)
             .navigationTitle((horizontalSizeClass == .regular && !isSelectionMode) ? "" : (isSelectionMode ? "\(selectedItems.count) Selected" : "Penwork"))
             .toolbar {

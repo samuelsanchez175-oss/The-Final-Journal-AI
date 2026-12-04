@@ -650,7 +650,7 @@ class RapSuggestionAPI {
                     : record.modelGMomentBarIndices.map { $0 + 1 }
                 let sourceLabel = modelGCoreSuggestionSetCount > 1 ? "\(baseSource) · Set \(setIndex)" : baseSource
                 let ledger = VerseLedgerScorer.score(hook: record.hook, bars: record.bars)
-                VerseLedgerLog.shared.record(ledger, source: sourceLabel)
+                VerseLedgerLog.shared.record(ledger, source: sourceLabel, generatedText: text)
                 #if DEBUG
                 print("📊 \(sourceLabel): \(ledger.summary)")
                 #endif
